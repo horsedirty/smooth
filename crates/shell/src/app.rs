@@ -5,7 +5,7 @@ use crate::jobs::{self, Link, Loader, Msg};
 use crate::overlay::{in_the_middle, Overlay, Panel, Scene, Shown, Side, Slot};
 use crate::state::*;
 use crate::surface::{Place, Poke, LEAP};
-use crate::update::Answer;
+use crate::update::{Answer, OFFERED};
 use crate::views::topic;
 use crate::win::{self, Call, Ev};
 use smooth_compose::{Bitmap, Gfx};
@@ -642,7 +642,7 @@ impl App {
                 self.dirty |= topic::APPS | topic::PILL;
             }
             Tick::Update => {
-                if self.st.cfg.general.updates && !self.st.update.busy() {
+                if OFFERED && self.st.cfg.general.updates && !self.st.update.busy() {
                     crate::update::look(&self.link);
                     self.after(Tick::Update, LOOK);
                 }
@@ -1846,12 +1846,14 @@ impl App {
             let _ = store::save(&crate::update::memory_file(), &self.memory);
         }
         // Whoever has just updated may ask at once what is new. Otherwise there is no hurry, and maybe no network yet.
-        self.after(Tick::Update, if news == Some(News::Updated) { 1000 } else { 40_000 });
+        if OFFERED {
+            self.after(Tick::Update, if news == Some(News::Updated) { 1000 } else { 40_000 });
+        }
         // By then the old copy has seen that this one is well.
         self.after(Tick::Clean, 40_000);
         let own = own.to_string();
         match news {
-            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), tr("Click to see what is new")),
+            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), if OFFERED { tr("Click to see what is new") } else { "" }),
             Some(News::Failed(v)) => self.say_update(&tr("Smooth {} did not start").replace("{}", &v), &tr("So this is {} again").replace("{}", &own)),
             None => {}
         }
@@ -1859,13 +1861,13 @@ impl App {
     /// A word about a version; a click on it shows more.
     fn say_update(&mut self, title: &str, body: &str) {
         self.say(title, body);
-        if let Some(t) = &mut self.st.toast {
+        if let Some(t) = self.st.toast.as_mut().filter(|_| OFFERED) {
             t.to = To::Update;
             t.until += Duration::from_secs(6);
         }
     }
     pub fn look_for_update(&mut self) {
-        if !self.st.update.busy() {
+        if OFFERED && !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
             crate::update::look(&self.link);

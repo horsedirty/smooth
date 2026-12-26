@@ -229,6 +229,9 @@ process means nothing. An app counts as gone when its entry is, and only then do
 
 ## Updating
 
+This copy has changes of its own and does not update: `OFFERED` in `shell/update.rs` is off, so GitHub is never asked. What follows is how it
+works when that is on.
+
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks 40 seconds after it starts and every six hours, and tells about each
 version once. It never installs anything by itself.
 

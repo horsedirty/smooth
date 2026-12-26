@@ -340,6 +340,7 @@ Remember what I copy = 记住我复制的内容
 Passwords from password managers are always skipped = 始终跳过密码管理器中的密码
 What goes online = 需要联网的内容
 GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 会向 GitHub 查询新版本，你可以关闭。其他内容只有开启后才会联网：天气（Open-Meteo）、你添加的日历地址、GitHub 上的公开贡献。网页搜索会在浏览器中打开。
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 只有你开启的内容才会联网：天气（Open-Meteo）、你添加的日历地址、GitHub 上的公开贡献。网页搜索会在浏览器中打开。
 Your data = 你的数据
 Open folder = 打开文件夹
 Version = 版本
