@@ -388,6 +388,27 @@ impl App {
                 self.close(false);
                 crate::pick::colour(&self.link);
             }
+            Act::Run(program, args) => {
+                self.expect();
+                self.close(false);
+                util::thread("run", move || {
+                    util::run(program, args, false);
+                });
+            }
+            Act::Terminal(admin) => {
+                self.expect();
+                self.close(false);
+                util::thread("terminal", move || {
+                    util::run(apps::terminal(), "", admin);
+                });
+            }
+            // No window comes of this, so none is waited for: the one from before would come back.
+            Act::Desktop => {
+                self.close(false);
+                util::thread("desktop", || {
+                    util::run("explorer.exe", "shell:::{3080F90D-D7AD-11D9-BD98-0000947B0257}", false);
+                });
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();

@@ -316,6 +316,17 @@ pub fn launch(id: &str, admin: bool) -> bool {
     crate::util::run(&if direct { id.to_string() } else { format!("shell:AppsFolder\\{id}") }, "", admin)
 }
 
+/// Windows Terminal, or PowerShell where that is not installed.
+pub fn terminal() -> &'static str {
+    // A stand-in for a packaged app: it is there, but leads nowhere an ordinary look could follow.
+    let alias = std::env::var_os("LOCALAPPDATA").map(|d| Path::new(&d).join(r"Microsoft\WindowsApps\wt.exe"));
+    if alias.is_some_and(|p| p.symlink_metadata().is_ok()) {
+        "wt.exe"
+    } else {
+        "powershell.exe"
+    }
+}
+
 /// What is pinned to the Windows taskbar, in its order.
 pub fn taskbar_pins() -> Vec<Shortcut> {
     let blob = reg_bytes(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband", "Favorites").unwrap_or_default();

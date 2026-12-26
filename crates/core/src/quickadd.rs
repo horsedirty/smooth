@@ -1,4 +1,4 @@
-//! "Dentist tomorrow 3pm" / "Dentysta jutro 15:30" → a title, a day and maybe a time.
+//! "Dentist tomorrow 3pm" / "Dentysta jutro 15:30" / "看牙医 明天 下午3点" → a title, a day and maybe a time.
 use crate::date::Date;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -10,17 +10,40 @@ pub struct Entry {
 }
 
 const DAYS: [&[&str]; 7] = [
-    &["monday", "mon", "poniedziałek", "poniedzialek", "pon"],
-    &["tuesday", "tue", "wtorek", "wt"],
-    &["wednesday", "wed", "środa", "środę", "sroda", "srode", "śr"],
-    &["thursday", "thu", "czwartek", "czw"],
-    &["friday", "fri", "piątek", "piatek", "pt"],
-    &["saturday", "sat", "sobota", "sobotę", "sobote", "sob"],
-    &["sunday", "sun", "niedziela", "niedzielę", "niedziele", "nd"],
+    &["monday", "mon", "poniedziałek", "poniedzialek", "pon", "周一", "星期一"],
+    &["tuesday", "tue", "wtorek", "wt", "周二", "星期二"],
+    &["wednesday", "wed", "środa", "środę", "sroda", "srode", "śr", "周三", "星期三"],
+    &["thursday", "thu", "czwartek", "czw", "周四", "星期四"],
+    &["friday", "fri", "piątek", "piatek", "pt", "周五", "星期五"],
+    &["saturday", "sat", "sobota", "sobotę", "sobote", "sob", "周六", "星期六"],
+    &["sunday", "sun", "niedziela", "niedzielę", "niedziele", "nd", "周日", "星期日", "星期天"],
 ];
+
+/// `15点`, `下午3点`, `晚上8点半`, `上午9:30`.
+fn chinese_time(t: &str) -> Option<i64> {
+    const PARTS: [&str; 6] = ["凌晨", "早上", "上午", "中午", "下午", "晚上"];
+    let part = PARTS.iter().find(|p| t.starts_with(**p)).copied().unwrap_or("");
+    let t = &t[part.len()..];
+    let (h, m) = t.split_once('点').or_else(|| if part.is_empty() { None } else { t.split_once(':') })?;
+    let h = h.parse::<i64>().ok()?;
+    let m = match m.trim_end_matches('分') {
+        "" => 0,
+        "半" => 30,
+        m => m.parse().ok()?,
+    };
+    let h = match (part, h) {
+        ("凌晨" | "晚上", 12) => 0,
+        ("下午" | "晚上", 1..=11) | ("中午", 1..=2) => h + 12,
+        _ => h,
+    };
+    ((0..24).contains(&h) && (0..60).contains(&m)).then_some(h * 60 + m)
+}
 
 fn time(tok: &str) -> Option<i64> {
     let t = tok.to_lowercase();
+    if let Some(m) = chinese_time(&t) {
+        return Some(m);
+    }
     let (body, pm) = if let Some(b) = t.strip_suffix("pm") {
         (b.to_string(), Some(true))
     } else if let Some(b) = t.strip_suffix("am") {
@@ -70,9 +93,9 @@ pub fn parse(text: &str, today: Date) -> Option<Entry> {
         }
         if day == today {
             let hit = match low.as_str() {
-                "today" | "dzisiaj" | "dziś" | "dzis" => Some(today),
-                "tomorrow" | "jutro" => Some(today.add(1)),
-                "pojutrze" => Some(today.add(2)),
+                "today" | "dzisiaj" | "dziś" | "dzis" | "今天" => Some(today),
+                "tomorrow" | "jutro" | "明天" => Some(today.add(1)),
+                "pojutrze" | "后天" => Some(today.add(2)),
                 _ => DAYS.iter().position(|n| n.contains(&low.as_str())).map(|wd| {
                     let ahead = (wd as i64 - today.weekday() as i64).rem_euclid(7);
                     today.add(if ahead == 0 { 7 } else { ahead })
@@ -113,9 +136,9 @@ pub fn duration(text: &str) -> Option<i64> {
             return Some(());
         }
         let k = match unit.as_str() {
-            "h" | "hr" | "hour" | "hours" | "godz" | "g" => 3600,
-            "m" | "min" | "mins" | "minutes" | "minut" => 60,
-            "s" | "sec" | "secs" | "sek" => 1,
+            "h" | "hr" | "hour" | "hours" | "godz" | "g" | "小时" => 3600,
+            "m" | "min" | "mins" | "minutes" | "minut" | "分钟" | "分" => 60,
+            "s" | "sec" | "secs" | "sek" | "秒" => 1,
             _ => return None,
         };
         let secs = (num.replace(',', ".").parse::<f64>().ok()? * k as f64).round();
@@ -158,6 +181,15 @@ mod tests {
         assert_eq!(p("Call Sam on Friday"), Some(("Call Sam".into(), t.add(1), None)));
         assert_eq!(p("Obiad w czwartek 12.00"), Some(("Obiad".into(), t.add(7), Some(720))));
         assert_eq!(p("Buy 2 tickets"), Some(("Buy 2 tickets".into(), t, None)));
+        assert_eq!(p("看牙医 明天 下午3点"), Some(("看牙医".into(), t.add(1), Some(900))));
+        assert_eq!(p("周五 晚上8点半 看电影"), Some(("看电影".into(), t.add(1), Some(1230))));
+        assert_eq!(p("午餐 13:00"), Some(("午餐".into(), t, Some(780))));
+        assert_eq!(p("要点 整理"), Some(("要点 整理".into(), t, None)));
+        for (s, m) in [("15点", 900), ("9点05分", 545), ("上午9:30", 570), ("中午12点", 720), ("中午11点半", 690), ("晚上11点", 1380), ("晚上12点", 0), ("凌晨12点", 0), ("下午15点", 900)]
+        {
+            assert_eq!(time(s), Some(m), "{s}");
+        }
+        assert_eq!((time("25点"), time("3点70分"), time("点")), (None, None, None));
         assert_eq!(p("15:00"), None);
         assert_eq!(p("  "), None);
     }
@@ -179,6 +211,9 @@ mod tests {
             ("0.5 h 10m", 2400),
             ("1..5h", 0),
             ("1.5", 0),
+            ("10分钟", 600),
+            ("1小时30分", 5400),
+            ("1.5小时", 5400),
         ] {
             assert_eq!(duration(s).unwrap_or(0), v, "{s}");
         }

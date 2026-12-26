@@ -1,4 +1,5 @@
 //! Small helpers shared by the other modules.
+use smooth_core::i18n::Language;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::*;
@@ -142,9 +143,20 @@ pub struct SystemLook {
     pub transparency: bool,
     pub animations: bool,
     pub h24: bool,
-    pub polish: bool,
+    pub language: Language,
     /// The accent colour of Windows as `0xrrggbb`. Programs with moving wallpapers can keep it in step with the picture.
     pub accent: Option<u32>,
+}
+/// The language of Windows, or else of the region, if there is a translation. The Chinese one is in simplified
+/// characters, so it is not for Taiwan, Hong Kong or Macau.
+fn spoken(ui: u16, region: &str) -> Language {
+    match ui {
+        _ if ui & 0x3ff == 0x15 => Language::Polish,
+        0x0804 | 0x1004 => Language::Chinese,
+        _ if region.starts_with("pl") => Language::Polish,
+        _ if ["zh-CN", "zh-SG", "zh-Hans"].iter().any(|r| region.starts_with(r)) => Language::Chinese,
+        _ => Language::English,
+    }
 }
 pub fn system_look() -> SystemLook {
     const P: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
@@ -159,7 +171,7 @@ pub fn system_look() -> SystemLook {
             transparency: reg_u32(HKEY_CURRENT_USER, P, "EnableTransparency") != Some(0),
             animations: anim.as_bool(),
             h24,
-            polish: windows::Win32::Globalization::GetUserDefaultUILanguage() & 0x3ff == 0x15 || text(&lang).starts_with("pl"),
+            language: spoken(windows::Win32::Globalization::GetUserDefaultUILanguage(), &text(&lang)),
             // Kept as 0xaabbggrr.
             accent: reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\DWM", "AccentColor").map(|c| c.swap_bytes() >> 8),
         }

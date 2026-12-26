@@ -100,6 +100,31 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             ]);
             v
         }
+        // The same things in the same order as in Windows.
+        Menu::System => {
+            let page = |glyph, label, to: &str| i(glyph, label, Act::Url(to.into()));
+            vec![
+                page(g::APPS, tr("Installed apps"), "ms-settings:appsfeatures"),
+                page(g::BATTERY[10], tr("Power Options"), "ms-settings:powersleep"),
+                page(g::TODO, tr("Event Viewer"), "eventvwr.msc"),
+                page(g::INFO, tr("System"), "ms-settings:about"),
+                page(g::DEVICES, tr("Device Manager"), "devmgmt.msc"),
+                page(g::NETWORK, tr("Network Connections"), "ms-settings:network"),
+                page(g::DISK, tr("Disk Management"), "diskmgmt.msc"),
+                page(g::SCREEN, tr("Computer Management"), "compmgmt.msc"),
+                i(g::TERMINAL, tr("Terminal"), Act::Terminal(false)),
+                i(g::SHIELD, tr("Terminal (Admin)"), Act::Terminal(true)),
+                None,
+                page(g::SPEED, tr("Task Manager"), "taskmgr.exe"),
+                page(g::SETTINGS, tr("Settings"), "ms-settings:"),
+                page(g::FOLDER, tr("File Explorer"), "explorer.exe"),
+                i(g::SEARCH, tr("Search"), Act::Open(What::Start)),
+                i(g::RUN, tr("Run"), Act::Run("explorer.exe", "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")),
+                None,
+                i(g::POWER, tr("Shut down or sign out"), Act::Open(What::Menu(Menu::Power))),
+                i(g::DESKTOP, tr("Desktop"), Act::Desktop),
+            ]
+        }
         Menu::Power => vec![
             i(g::LOCK, tr("Lock"), Act::Session(Session::Lock)),
             i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep)),
@@ -167,8 +192,11 @@ pub fn draw(ui: &mut Ui, m: &Menu) {
             ui.text(&i.label, r.inset(11.0, 0.0), 13.0, 600, c.text);
             continue;
         }
-        ui.spot(r, &i.label, 11.0, i.act);
         let mut q = r.inset(11.0, 0.0);
+        if matches!(i.act, Act::Open(What::Menu(Menu::Power))) {
+            ui.p.icon(g::RIGHT, q.cut_right(12.0), 10.0, c.dim);
+        }
+        ui.spot(r, &i.label, 11.0, i.act);
         let col = if i.bad { c.bad } else { c.text };
         ui.p.icon(i.glyph, q.cut_left(16.0), 14.0, if i.bad { c.bad } else { c.dim });
         q.cut_left(12.0);

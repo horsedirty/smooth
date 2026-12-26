@@ -1,4 +1,5 @@
 //! Civil dates. Times are "local seconds": seconds since 1970-01-01 on the user's own clock.
+use crate::i18n::{language, Language};
 use serde::{Deserialize, Serialize};
 
 pub const DAY: i64 = 86_400;
@@ -89,7 +90,11 @@ pub fn clock(minutes: i64, h24: bool) -> String {
     if h24 {
         format!("{h}:{m:02}")
     } else {
-        format!("{}:{m:02} {}", if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" })
+        let h12 = if h % 12 == 0 { 12 } else { h % 12 };
+        match (language(), h < 12) {
+            (Language::Chinese, am) => format!("{}{h12}:{m:02}", if am { "上午" } else { "下午" }),
+            (_, am) => format!("{h12}:{m:02} {}", if am { "AM" } else { "PM" }),
+        }
     }
 }
 
@@ -105,22 +110,22 @@ pub fn countdown(secs: i64) -> String {
 
 /// `4h 13m`, `8m`, `20s`.
 pub fn span(secs: i64) -> String {
-    if (1..60).contains(&secs) {
-        return format!("{secs}s");
-    }
+    let zh = language() == Language::Chinese;
     let m = (secs.max(0) + 30) / 60;
-    if m >= 1440 {
-        format!("{}d {}h", m / 1440, m / 60 % 24)
-    } else if m >= 60 {
-        format!("{}h {}m", m / 60, m % 60)
-    } else {
-        format!("{m}m")
+    match m {
+        _ if (1..60).contains(&secs) => format!("{secs}{}", if zh { "秒" } else { "s" }),
+        1440.. if zh => format!("{}天{}小时", m / 1440, m / 60 % 24),
+        1440.. => format!("{}d {}h", m / 1440, m / 60 % 24),
+        60.. if zh => format!("{}小时{}分", m / 60, m % 60),
+        60.. => format!("{}h {}m", m / 60, m % 60),
+        _ => format!("{m}{}", if zh { "分钟" } else { "m" }),
     }
 }
 
 /// The same without rounding, for what somebody has asked for: `1m 30s`.
 pub fn exact(secs: i64) -> String {
     match secs {
+        61..3600 if secs % 60 != 0 && language() == Language::Chinese => format!("{}分{}秒", secs / 60, secs % 60),
         61..3600 if secs % 60 != 0 => format!("{}m {}s", secs / 60, secs % 60),
         _ => span(secs),
     }
