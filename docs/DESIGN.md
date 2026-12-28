@@ -248,6 +248,11 @@ process means nothing. An app counts as gone when its entry is, and only then do
 
 ## Updating
 
+This copy has changes of its own, so `GITHUB` in `shell/update.rs` is off and GitHub is never asked. A new version is a program at the place this one
+was installed from: `--install` writes that path down in `update.json`. Smooth asks the program there for `--version` and `--notes`, 40 seconds after it
+starts and every hour. If its number is higher it is offered, copied over, and put in place by the four steps below. A new build therefore
+needs a higher version in `Cargo.toml` and a section in `CHANGELOG.md`. What is said here about GitHub is how it works when `GITHUB` is on.
+
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks for a new version 40 seconds after it starts and every six hours, and tells about each
 version once. It never installs anything by itself.
 
@@ -280,7 +285,7 @@ In `%LOCALAPPDATA%\Smooth` (or the folder in `SMOOTH_HOME`):
 | `stash` | the pictures that were copied |
 | `taskbar.txt` | there only while the taskbar is hidden |
 | `timer.json` | there only during an update: the timer that was running |
-| `update.json` | which version ran last, and which one you have been told about |
+| `update.json` | which version ran last, which one you have been told about, and where this one was installed from |
 | `claude.json` | the last plan limits Claude Code reported |
 | `crash.txt` | the last panic, if there was one; it is not sent anywhere |
 

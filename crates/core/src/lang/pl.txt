@@ -569,3 +569,6 @@ File Explorer = Eksplorator plików
 Run = Uruchom
 Shut down or sign out = Zamknij lub wyloguj się
 Desktop = Pulpit
+There is no program where this one was installed from = Tam, skąd zainstalowano ten program, nie ma już programu
+Looks where this one was installed from; nothing is installed by itself = Szuka tam, skąd zainstalowano ten program; nic nie instaluje się samo
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Tylko to, co włączysz: pogoda (Open-Meteo), kalendarze spod dodanych adresów, publiczna aktywność z GitHuba. Wyszukiwanie w sieci otwiera się w przeglądarce.

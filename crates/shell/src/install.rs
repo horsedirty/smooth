@@ -76,6 +76,8 @@ pub fn install() -> Done {
         stop(&to)?;
         std::fs::create_dir_all(home()).map_err(wrong)?;
         std::fs::copy(&from, &to).map_err(wrong)?;
+        // Newer versions are looked for where this one came from.
+        crate::update::remember(&from);
     }
     let path = to.to_string_lossy();
     apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"))?;

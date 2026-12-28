@@ -569,3 +569,6 @@ File Explorer = Проводник
 Run = Выполнить
 Shut down or sign out = Завершение работы или выход
 Desktop = Рабочий стол
+There is no program where this one was installed from = Там, откуда была установлена эта программа, ничего нет
+Looks where this one was installed from; nothing is installed by itself = Ищет там, откуда программа установлена; само ничего не устанавливается
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Только то, что вы включите: погода (Open-Meteo), календари по добавленным адресам, публичная активность с GitHub. Поиск в интернете открывается в браузере.

@@ -5,7 +5,7 @@ use crate::jobs::{self, Link, Loader, Msg, StatsAsk};
 use crate::overlay::{in_the_middle, Overlay, Panel, Scene, Shown, Side, Slot};
 use crate::state::*;
 use crate::surface::{Place, Poke, LEAP};
-use crate::update::Answer;
+use crate::update::{Answer, GITHUB};
 use crate::views::topic;
 use crate::win::{self, Call, Ev};
 use smooth_compose::{Bitmap, Gfx};
@@ -97,7 +97,7 @@ const GIVE_BACK: u32 = 3;
 /// How long a login code is offered.
 const CODE: Duration = Duration::from_secs(45);
 /// How often to look for a new version, in milliseconds.
-const LOOK: u64 = 6 * 60 * 60_000;
+const LOOK: u64 = if GITHUB { 6 * 60 * 60_000 } else { 60 * 60_000 };
 
 /// What must be written to disk.
 #[derive(Default)]
@@ -696,7 +696,7 @@ impl App {
             }
             Tick::Update => {
                 if self.st.cfg.general.updates && !self.st.update.busy() {
-                    crate::update::look(&self.link);
+                    crate::update::look(&self.link, &self.memory.from);
                     self.after(Tick::Update, LOOK);
                 }
             }
@@ -2066,7 +2066,7 @@ impl App {
         if !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
-            crate::update::look(&self.link);
+            crate::update::look(&self.link, &self.memory.from);
         }
     }
     fn newest(&mut self, a: Answer) {
@@ -2081,7 +2081,7 @@ impl App {
             Answer::Nothing => u.looked = Some(util::local_now()),
             Answer::Silence => {
                 if asked {
-                    u.stage = Stage::Failed(tr("GitHub does not answer").into());
+                    u.stage = Stage::Failed(if GITHUB { tr("GitHub does not answer") } else { tr("There is no program where this one was installed from") }.into());
                 }
                 self.later(Tick::Update, 30 * 60_000);
             }

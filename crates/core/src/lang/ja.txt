@@ -572,3 +572,6 @@ File Explorer = エクスプローラー
 Run = ファイル名を指定して実行
 Shut down or sign out = シャットダウンまたはサインアウト
 Desktop = デスクトップ
+There is no program where this one was installed from = インストール元にプログラムがありません
+Looks where this one was installed from; nothing is installed by itself = インストール元を確認します。自動ではインストールされません
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = オンにしたものだけです：天気 (Open-Meteo)、追加したアドレスのカレンダー、GitHub の公開コントリビューション。ウェブ検索はブラウザーで開きます。

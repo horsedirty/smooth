@@ -572,3 +572,6 @@ File Explorer = Dosya Gezgini
 Run = Çalıştır
 Shut down or sign out = Kapat veya oturumu kapat
 Desktop = Masaüstü
+There is no program where this one was installed from = Bunun yüklendiği yerde bir program yok
+Looks where this one was installed from; nothing is installed by itself = Yüklendiği yere bakar; hiçbir şey kendiliğinden yüklenmez
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Yalnızca açtıklarınız: hava durumu (Open-Meteo), eklediğiniz adreslerdeki takvimler, GitHub’daki herkese açık katkılar. Web aramaları tarayıcınızda açılır.

@@ -571,3 +571,6 @@ File Explorer = 파일 탐색기
 Run = 실행
 Shut down or sign out = 종료 또는 로그아웃
 Desktop = 바탕 화면
+There is no program where this one was installed from = 설치했던 위치에 프로그램이 없습니다
+Looks where this one was installed from; nothing is installed by itself = 설치했던 위치를 확인하며, 저절로 설치되지 않습니다
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 직접 켠 것만 연결됩니다: 날씨(Open-Meteo), 추가한 주소의 캘린더, GitHub 공개 기여. 웹 검색은 브라우저에서 열립니다.

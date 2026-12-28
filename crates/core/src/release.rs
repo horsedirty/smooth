@@ -1,4 +1,4 @@
-//! New versions: what GitHub says about the newest one, and what is remembered from one run to the next.
+//! New versions: what GitHub or a new program itself says about the newest one, and what is remembered from one run to the next.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt;
@@ -75,6 +75,17 @@ pub fn read(json: &str) -> Option<Release> {
     (ours && whole).then_some(r)
 }
 
+/// What a program on this computer says of itself: its answers to `--version` and `--notes`, and where it is.
+pub fn local(version: &str, md: &str, path: &str) -> Option<Release> {
+    let version = Version::parse(version.trim().strip_prefix(crate::APP)?)?;
+    Some(Release { version, notes: notes(md), url: path.into(), api: String::new(), size: 0, sum: String::new(), page: String::new() })
+}
+/// What a list of changes has under `## version`.
+pub fn section(changes: &str, v: Version) -> String {
+    let head = format!("## {v}");
+    changes.lines().skip_while(|l| l.trim_end() != head).skip(1).take_while(|l| !l.starts_with("## ")).collect::<Vec<_>>().join("\n").trim().into()
+}
+
 /// The Markdown of a release as plain lines.
 fn notes(md: &str) -> Vec<Note> {
     let mut v: Vec<Note> = vec![];
@@ -124,6 +135,8 @@ pub struct Memory {
     pub told: String,
     /// One that did not start and was taken back.
     pub failed: String,
+    /// The file this program was installed from. A newer one is looked for there.
+    pub from: String,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum News {
@@ -195,6 +208,24 @@ mod tests {
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "https://github.com/fursonek/smooth-shell/releases/download/v0.3.0/smooth.exe".into()), None);
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "http://github.com/fursonek/smooth/releases/download/v0.3.0/smooth.exe".into()), None);
         assert_eq!(read(r#"{"message": "Not Found"}"#), None);
+    }
+    #[test]
+    fn from_this_computer() {
+        let changes = "# Changes\n\n## 0.10.0\n\n- Ten\n\n## 0.1.0\n\n### New\n\n- One\n- Two\n\n## 0.0.9\n\n- Old\n";
+        let md = section(changes, Version(0, 1, 0));
+        let r = local("Smooth 0.1.0\r\n", &md, r"D:\new\smooth.exe").unwrap();
+        assert_eq!((r.version, r.url.as_str()), (Version(0, 1, 0), r"D:\new\smooth.exe"));
+        assert_eq!(r.notes, [Note::Head("New".into()), Note::Item("One".into()), Note::Item("Two".into())]);
+        assert_eq!(section(changes, Version(0, 10, 0)), "- Ten");
+        assert_eq!(section(changes, Version(3, 0, 0)), "");
+        for bad in ["", "0.1.0", "Something 0.1.0", "Smooth", "Smooth 0.1"] {
+            assert_eq!(local(bad, "", ""), None, "{bad}");
+        }
+    }
+    /// This version has something to say about itself.
+    #[test]
+    fn own_changes() {
+        assert!(!section(include_str!("../../../CHANGELOG.md"), Version::own()).is_empty());
     }
     #[test]
     fn told_once() {

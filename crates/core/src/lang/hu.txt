@@ -570,3 +570,6 @@ File Explorer = Fájlkezelő
 Run = Futtatás
 Shut down or sign out = Leállítás vagy kijelentkezés
 Desktop = Asztal
+There is no program where this one was installed from = Nincs program ott, ahonnan ezt telepítették
+Looks where this one was installed from; nothing is installed by itself = Ott keresi, ahonnan telepítették; semmi sem települ magától
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Csak az, amit bekapcsolsz: időjárás (Open-Meteo), naptárak a megadott címekről, nyilvános GitHub-közreműködések. A webes keresések a böngészőben nyílnak meg.

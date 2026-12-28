@@ -570,3 +570,6 @@ File Explorer = Průzkumník souborů
 Run = Spustit
 Shut down or sign out = Vypnout nebo se odhlásit
 Desktop = Plocha
+There is no program where this one was installed from = Tam, odkud byl tento program nainstalován, už žádný není
+Looks where this one was installed from; nothing is installed by itself = Hledá tam, odkud byl program nainstalován; nic se neinstaluje samo
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Jen to, co zapnete: počasí (Open-Meteo), kalendáře na adresách, které přidáte, veřejné příspěvky z GitHubu. Hledání na webu se otevře v prohlížeči.

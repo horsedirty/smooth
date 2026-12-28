@@ -572,3 +572,6 @@ File Explorer = 檔案總管
 Run = 執行
 Shut down or sign out = 關機或登出
 Desktop = 桌面
+There is no program where this one was installed from = 安裝來源處找不到程式檔案
+Looks where this one was installed from; nothing is installed by itself = 每小時到安裝來源處查看；不會自動安裝
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 只有你啟用的功能才會連線：天氣（Open-Meteo）、行事曆訂閱和 GitHub 公開貢獻紀錄。網頁搜尋會在瀏覽器中開啟。

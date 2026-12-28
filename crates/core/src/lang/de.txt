@@ -570,3 +570,6 @@ File Explorer = Datei-Explorer
 Run = Ausführen
 Shut down or sign out = Herunterfahren oder abmelden
 Desktop = Desktop
+There is no program where this one was installed from = Dort, von wo dieses Programm installiert wurde, ist keines mehr
+Looks where this one was installed from; nothing is installed by itself = Sieht dort nach, von wo dieses installiert wurde; nichts installiert sich von selbst
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Nur was du einschaltest: Wetter (Open-Meteo), Kalender unter den Adressen, die du hinzufügst, öffentliche Beiträge von GitHub. Websuchen öffnen sich im Browser.

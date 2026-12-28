@@ -573,3 +573,6 @@ File Explorer = File Explorer
 Run = Chạy
 Shut down or sign out = Tắt máy hoặc đăng xuất
 Desktop = Màn hình nền
+There is no program where this one was installed from = Không có chương trình ở nơi đã cài đặt bản này
+Looks where this one was installed from; nothing is installed by itself = Tìm ở nơi đã cài đặt bản này; không tự cài đặt gì
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Chỉ những gì bạn bật: thời tiết (Open-Meteo), lịch tại các địa chỉ bạn thêm, đóng góp công khai từ GitHub. Tìm kiếm web mở trong trình duyệt.
