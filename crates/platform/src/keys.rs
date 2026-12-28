@@ -386,6 +386,10 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                 if v.mask {
                     mask_key();
                 }
+                // Shift, Ctrl+Space, Win+Space, Caps Lock: what input methods are switched with.
+                if !down && matches!(VIRTUAL_KEY(k.vkCode as u16), VK_LSHIFT | VK_RSHIFT | VK_SPACE | VK_CAPITAL | VK_LWIN | VK_RWIN | VK_LCONTROL | VK_RCONTROL) {
+                    crate::ime::soon();
+                }
                 if v.swallow {
                     return LRESULT(1);
                 }

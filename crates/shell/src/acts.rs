@@ -398,6 +398,8 @@ impl App {
                 self.st.claude_ready = crate::install::claude_ready();
                 self.dirty |= topic::VIEW | topic::LIMITS;
             }
+            // The keyboard stays where it is, and so does everything that is open.
+            Act::Writing => drop(self.to.ime.send(smooth_platform::ime::Cmd::Switch)),
             Act::LookForUpdate => self.look_for_update(),
             Act::Update => {
                 if let (Some(r), false) = (self.st.update.newer().cloned(), self.st.update.busy()) {

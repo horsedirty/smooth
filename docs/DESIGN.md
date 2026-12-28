@@ -127,6 +127,13 @@ Not everything that changes the volume is a key. A gesture on the touchpad goes 
 appears and the volume changes at the same moment, the window is hidden and the pill speaks instead (`core/bubble.rs`). One without the other is
 somebody else's business: a program that sets the volume by itself, or the brightness, which has the same window.
 
+## Chinese or English
+
+`platform/ime.rs` asks the input method of the window in front what it writes, and tells it to change, through the hidden window every thread has for
+that. Nobody announces a switch, so it is asked when another window comes forward, when a key was let go that input methods are switched with, and
+in the look every two seconds while the bar is there and somebody is at the computer. `core/ime.rs` knows what the numbers mean. A window that
+hangs or runs as administrator does not answer, so all of it has a thread of its own. Without a Chinese keyboard there is nothing on the bar.
+
 ## Handing on the keyboard
 
 Start needs the keyboard, so its window is the one in front when something is launched from it. Windows lets a program we start take over from there,

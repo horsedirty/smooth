@@ -212,6 +212,8 @@ pub enum Act {
     Output(String),
     Mixer,
     Mute,
+    /// From Chinese to English, or back.
+    Writing,
     MuteApp(String, bool),
     Mode(os::power::Mode),
     Plan(u128),
@@ -382,6 +384,8 @@ pub struct State {
     pub mode: Option<os::power::Mode>,
     pub plans: Vec<os::power::Plan>,
     pub in_use: os::privacy::InUse,
+    /// What the keyboard writes in the window in front, if there is a choice.
+    pub writing: Option<smooth_core::ime::Writing>,
 
     pub stats: os::stats::Stats,
     pub cpu: VecDeque<f32>,
@@ -472,6 +476,7 @@ impl State {
             mode: None,
             plans: vec![],
             in_use: Default::default(),
+            writing: None,
             stats: Default::default(),
             cpu: Default::default(),
             traffic: Default::default(),

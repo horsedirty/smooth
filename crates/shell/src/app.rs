@@ -22,7 +22,7 @@ use smooth_core::usage::{self, Turn};
 use smooth_core::{rect, Rect};
 use smooth_motion::{Motion, Speed, Style};
 use smooth_platform as os;
-use smooth_platform::{audio, keys, media, net, notify, power, taskbar, tray, util, wins};
+use smooth_platform::{audio, ime, keys, media, net, notify, power, taskbar, tray, util, wins};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -124,6 +124,7 @@ pub struct Services {
     pub audio: Sender<audio::Cmd>,
     pub media: Sender<media::Cmd>,
     pub net: Sender<net::Cmd>,
+    pub ime: Sender<ime::Cmd>,
     /// While something needs them.
     pub notes: Option<Sender<notify::Cmd>>,
     pub light: Sender<power::Cmd>,
@@ -267,6 +268,7 @@ impl App {
             audio: audio::start(link.post(Msg::Sound)),
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
             net: net::start(link.post(Msg::Net)),
+            ime: ime::start(link.post(Msg::Ime)),
             notes: st.cfg.reads_notifications().then(|| notify::start(link.post(Msg::Notes))),
             light: power::brightness(link.post(Msg::Screens)),
             power: power::schemes(link.post(Msg::Schemes)),
@@ -608,6 +610,10 @@ impl App {
             Tick::Haul => self.haul(),
             Tick::Look => {
                 self.look_around();
+                // Nobody announces it when an input method is switched with the mouse. While nobody does anything, it stays.
+                if self.visible && !self.game && util::idle_seconds() < 4 {
+                    let _ = self.to.ime.send(ime::Cmd::Look);
+                }
                 self.after(Tick::Look, 2000);
             }
             Tick::Cover => taskbar::cover_again(),
@@ -822,6 +828,10 @@ impl App {
     fn shell(&mut self, code: u32, h: isize) {
         const ACTIVATED: [u32; 2] = [4, 0x8004];
         const FLASH: u32 = 0x8006;
+        const LANGUAGE: u32 = 8;
+        if ACTIVATED.contains(&code) || code == LANGUAGE {
+            let _ = self.to.ime.send(ime::Cmd::Soon);
+        }
         if code == FLASH && self.pass_to(h) {
             return;
         }
@@ -963,6 +973,11 @@ impl App {
                     self.dirty |= topic::NET;
                 }
             }
+            Msg::Ime(ime::Event::Now(w)) => {
+                st.writing = w;
+                self.dirty |= topic::IME;
+            }
+            Msg::Ime(ime::Event::Refused) => self.say(tr("That did not work"), tr("This window does not let others switch its input method.")),
             Msg::Screens(v) => {
                 if !matches!(&self.grab, crate::input::Grab::Slide(Slide::Brightness(_), ..)) {
                     st.screens = v;
