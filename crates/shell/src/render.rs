@@ -603,6 +603,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         devices: vec![bt("Headphones", true, Some(80)), bt("Keyboard", false, None)],
     };
     st.wifi_ask = Some("Library".into());
+    st.writing = Some(smooth_core::ime::Writing::Chinese);
     st.battery = Some(os::power::Battery { percent: 78, charging: false, plugged: false, saver: false, minutes: Some(312) });
     st.screens = vec![os::power::Screen { monitor: 1, level: 0.7 }];
     st.mode = Some(os::power::Mode::Balanced);

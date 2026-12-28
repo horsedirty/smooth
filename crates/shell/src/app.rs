@@ -5,7 +5,7 @@ use crate::jobs::{self, Link, Loader, Msg};
 use crate::overlay::{in_the_middle, Overlay, Panel, Scene, Shown, Side, Slot};
 use crate::state::*;
 use crate::surface::{Place, Poke, LEAP};
-use crate::update::{Answer, OFFERED};
+use crate::update::{Answer, GITHUB};
 use crate::views::topic;
 use crate::win::{self, Call, Ev};
 use smooth_compose::{Bitmap, Gfx};
@@ -22,7 +22,7 @@ use smooth_core::usage::{self, Turn};
 use smooth_core::{rect, Rect};
 use smooth_motion::{Motion, Speed, Style};
 use smooth_platform as os;
-use smooth_platform::{audio, keys, media, net, notify, power, taskbar, tray, util, wins};
+use smooth_platform::{audio, ime, keys, media, net, notify, power, taskbar, tray, util, wins};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -97,7 +97,7 @@ const GIVE_BACK: u32 = 3;
 /// How long a login code is offered.
 const CODE: Duration = Duration::from_secs(45);
 /// How often to look for a new version, in milliseconds.
-const LOOK: u64 = 6 * 60 * 60_000;
+const LOOK: u64 = if GITHUB { 6 * 60 * 60_000 } else { 60 * 60_000 };
 
 /// What must be written to disk.
 #[derive(Default)]
@@ -124,6 +124,7 @@ pub struct Services {
     pub audio: Sender<audio::Cmd>,
     pub media: Sender<media::Cmd>,
     pub net: Sender<net::Cmd>,
+    pub ime: Sender<ime::Cmd>,
     pub notes: Sender<notify::Cmd>,
     pub light: Sender<power::Cmd>,
     pub stats: Sender<Option<bool>>,
@@ -249,6 +250,7 @@ impl App {
             audio: audio::start(link.post(Msg::Sound)),
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
             net: net::start(link.post(Msg::Net)),
+            ime: ime::start(link.post(Msg::Ime)),
             notes: notify::start(link.post(Msg::Notes)),
             light: power::brightness(link.post(Msg::Screens)),
             stats: jobs::stats(&link),
@@ -564,6 +566,10 @@ impl App {
             Tick::Haul => self.haul(),
             Tick::Look => {
                 self.look_around();
+                // Nobody announces it when an input method is switched with the mouse. While nobody does anything, it stays.
+                if util::idle_seconds() < 4 {
+                    let _ = self.to.ime.send(ime::Cmd::Look);
+                }
                 self.after(Tick::Look, 2000);
             }
             Tick::Cover => taskbar::cover(),
@@ -642,8 +648,8 @@ impl App {
                 self.dirty |= topic::APPS | topic::PILL;
             }
             Tick::Update => {
-                if OFFERED && self.st.cfg.general.updates && !self.st.update.busy() {
-                    crate::update::look(&self.link);
+                if self.st.cfg.general.updates && !self.st.update.busy() {
+                    crate::update::look(&self.link, &self.memory.from);
                     self.after(Tick::Update, LOOK);
                 }
             }
@@ -746,6 +752,10 @@ impl App {
     fn shell(&mut self, code: u32, h: isize) {
         const ACTIVATED: [u32; 2] = [4, 0x8004];
         const FLASH: u32 = 0x8006;
+        const LANGUAGE: u32 = 8;
+        if ACTIVATED.contains(&code) || code == LANGUAGE {
+            let _ = self.to.ime.send(ime::Cmd::Soon);
+        }
         if code == FLASH && self.pass_to(h) {
             return;
         }
@@ -880,6 +890,11 @@ impl App {
                     self.dirty |= topic::NET;
                 }
             }
+            Msg::Ime(ime::Event::Now(w)) => {
+                st.writing = w;
+                self.dirty |= topic::IME;
+            }
+            Msg::Ime(ime::Event::Refused) => self.say(tr("That did not work"), tr("This window does not let others switch its input method.")),
             Msg::Screens(v) => {
                 if !matches!(&self.grab, crate::input::Grab::Slide(Slide::Brightness(_), ..)) {
                     st.screens = v;
@@ -1846,14 +1861,12 @@ impl App {
             let _ = store::save(&crate::update::memory_file(), &self.memory);
         }
         // Whoever has just updated may ask at once what is new. Otherwise there is no hurry, and maybe no network yet.
-        if OFFERED {
-            self.after(Tick::Update, if news == Some(News::Updated) { 1000 } else { 40_000 });
-        }
+        self.after(Tick::Update, if news == Some(News::Updated) { 1000 } else { 40_000 });
         // By then the old copy has seen that this one is well.
         self.after(Tick::Clean, 40_000);
         let own = own.to_string();
         match news {
-            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), if OFFERED { tr("Click to see what is new") } else { "" }),
+            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), tr("Click to see what is new")),
             Some(News::Failed(v)) => self.say_update(&tr("Smooth {} did not start").replace("{}", &v), &tr("So this is {} again").replace("{}", &own)),
             None => {}
         }
@@ -1861,16 +1874,16 @@ impl App {
     /// A word about a version; a click on it shows more.
     fn say_update(&mut self, title: &str, body: &str) {
         self.say(title, body);
-        if let Some(t) = self.st.toast.as_mut().filter(|_| OFFERED) {
+        if let Some(t) = self.st.toast.as_mut() {
             t.to = To::Update;
             t.until += Duration::from_secs(6);
         }
     }
     pub fn look_for_update(&mut self) {
-        if OFFERED && !self.st.update.busy() {
+        if !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
-            crate::update::look(&self.link);
+            crate::update::look(&self.link, &self.memory.from);
         }
     }
     fn newest(&mut self, a: Answer) {
@@ -1885,7 +1898,7 @@ impl App {
             Answer::Nothing => u.looked = Some(util::local_now()),
             Answer::Silence => {
                 if asked {
-                    u.stage = Stage::Failed(tr("GitHub does not answer").into());
+                    u.stage = Stage::Failed(if GITHUB { tr("GitHub does not answer") } else { tr("There is no program where this one was installed from") }.into());
                 }
                 self.later(Tick::Update, 30 * 60_000);
             }

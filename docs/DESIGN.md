@@ -117,6 +117,13 @@ not return within the time Windows allows, it would be removed without notice, s
 its idea of the held keys with the real one, since key releases disappear behind the lock screen and administrator prompts. And a release always
 goes where its press went: if Windows saw Ctrl go down and not come up, it would stay down for every program.
 
+## Chinese or English
+
+`platform/ime.rs` asks the input method of the window in front what it writes, and tells it to change, through the hidden window every thread has for
+that. Nobody announces a switch, so it is asked when another window comes forward, when a key was let go that input methods are switched with, and
+in the look every two seconds while somebody is at the computer. `core/ime.rs` knows what the numbers mean. A window that runs as administrator
+does not answer. Without a Chinese keyboard there is nothing on the bar.
+
 ## Handing on the keyboard
 
 Start needs the keyboard, so its window is the one in front when something is launched from it. Windows lets a program we start take over from there,
@@ -229,8 +236,10 @@ process means nothing. An app counts as gone when its entry is, and only then do
 
 ## Updating
 
-This copy has changes of its own and does not update: `OFFERED` in `shell/update.rs` is off, so GitHub is never asked. What follows is how it
-works when that is on.
+This copy has changes of its own, so `GITHUB` in `shell/update.rs` is off and GitHub is never asked. A new version is a program at the place this one
+was installed from: `--install` writes that path down in `update.json`. Smooth asks the program there for `--version` and `--notes`, 40 seconds after it
+starts and every hour. If its number is higher it is offered, copied over, and put in place by the four steps below. A new build therefore
+needs a higher version in `Cargo.toml` and a section in `CHANGELOG.md`. What is said here about GitHub is how it works when `GITHUB` is on.
 
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks 40 seconds after it starts and every six hours, and tells about each
 version once. It never installs anything by itself.
@@ -264,7 +273,7 @@ In `%LOCALAPPDATA%\Smooth` (or the folder in `SMOOTH_HOME`):
 | `stash` | the pictures that were copied |
 | `taskbar.txt` | there only while the taskbar is hidden |
 | `timer.json` | there only during an update: the timer that was running |
-| `update.json` | which version ran last, and which one you have been told about |
+| `update.json` | which version ran last, which one you have been told about, and where this one was installed from |
 | `claude.json` | the last plan limits Claude Code reported |
 | `crash.txt` | the last panic, if there was one; it is not sent anywhere |
 

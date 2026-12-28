@@ -9,6 +9,7 @@ use smooth_core::config::{Ai, Count, Detail, DiskShows, Island};
 use smooth_core::date::{countdown, minutes, span, Date};
 use smooth_core::feeds::Sky;
 use smooth_core::i18n::{plural, tr, weekday_short};
+use smooth_core::ime::Writing;
 use smooth_core::{rect, Rect};
 
 pub const H: f32 = 40.0;
@@ -165,6 +166,14 @@ pub fn load_track(c: &Palette, v: f32) -> Color {
         c.track
     }
 }
+/// What the keyboard writes: in one or two characters, and in words.
+fn writing(w: &Writing) -> (&str, &str) {
+    match w {
+        Writing::Chinese => ("中", tr("Chinese")),
+        Writing::English => (tr("EN"), tr("English")),
+        Writing::Other(l) => (l, l),
+    }
+}
 /// How far a limit is used, in words.
 pub fn limit(ai: &Ai, used: f32) -> String {
     let p = percent(ai.shown(used / 100.0));
@@ -283,6 +292,12 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.gap(5.0);
                     f.text(&degrees(st, w.temp), 13.0, 600, c.text);
                 });
+            }
+            if let Some(w) = &st.writing {
+                let (short, name) = writing(w);
+                // As wide as the widest, so that nothing moves with a switch.
+                let wide = ["中", writing(&Writing::English).0].into_iter().max_by(|a, b| f.sh.measure(a, 13.0, 600, None).0.total_cmp(&f.sh.measure(b, 13.0, 600, None).0)).unwrap_or("");
+                chunk(f, tr("Input method"), name.into(), Act::Writing, &mut |f| f.sized(short, wide, 13.0, 600, c.text));
             }
             let now = format!("{}, {}", if st.net.name.is_empty() { tr("Not connected") } else { &st.net.name }, percent(st.sound.volume));
             chunk(f, tr("Quick settings"), now, Act::Toggle(What::Quick(Quick::Main)), &mut |f| {

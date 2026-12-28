@@ -14,9 +14,10 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::{CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS};
 
-/// Whether this copy looks for new versions at all. It has changes of its own, and a version from `REPO` would
-/// put the program without them in its place. So GitHub is never asked, and nothing offers to.
-pub const OFFERED: bool = false;
+/// Whether new versions come from GitHub. This copy has changes of its own, and a version from `REPO` would put the
+/// program without them in its place. So GitHub is never asked. A new version is a newer program at the
+/// place this one was installed from.
+pub const GITHUB: bool = false;
 
 /// What came of looking for a new version.
 pub enum Answer {
@@ -32,6 +33,12 @@ pub fn memory_file() -> PathBuf {
 }
 fn exe() -> PathBuf {
     std::env::current_exe().unwrap_or_default()
+}
+/// Remember where this program is, for the copy that is installed from it.
+pub fn remember(from: &Path) {
+    let mut m: Memory = store::load(&memory_file());
+    m.from = from.to_string_lossy().into_owned();
+    let _ = store::save(&memory_file(), &m);
 }
 /// The files next to the program that updating needs: the one to come and the one before.
 fn new(exe: &Path) -> PathBuf {
@@ -54,11 +61,22 @@ fn gh(args: &[&str]) -> Option<Vec<u8>> {
     out.status.success().then_some(out.stdout)
 }
 
-pub fn look(link: &Link) {
-    if !OFFERED {
-        return;
+/// The program at the place this one came from. A copy that was never installed has no such place.
+fn local(from: &str) -> Answer {
+    let file = Path::new(from);
+    if from.is_empty() || !file.is_file() {
+        return Answer::Silence;
     }
+    let Some(version) = says(file, "--version") else { return Answer::Silence };
+    release::local(&version, &says(file, "--notes").unwrap_or_default(), from).map_or(Answer::Nothing, Answer::Newest)
+}
+
+pub fn look(link: &Link, from: &str) {
     let link = link.clone();
+    if !GITHUB {
+        let from = from.to_string();
+        return thread("update", move || link.send(Msg::Release(local(&from))));
+    }
     thread("update", move || {
         let path = format!("repos/{REPO}/releases/latest");
         let text = match web::get(&format!("https://api.github.com/{path}")) {
@@ -74,12 +92,10 @@ pub fn look(link: &Link) {
 
 /// Fetch it and put it in place. When that has worked, this program only has to end.
 pub fn fetch(link: &Link, r: Release, trial: bool) {
-    if !OFFERED {
-        return;
-    }
     let link = link.clone();
     thread("update", move || {
-        let done = bytes(&link, &r).and_then(|b| replace(&exe(), &b, &r, trial));
+        let b = if GITHUB { bytes(&link, &r) } else { std::fs::read(&r.url).map_err(|e| e.to_string()) };
+        let done = b.and_then(|b| replace(&exe(), &b, &r, trial));
         link.send(Msg::Updated(done));
     });
 }
@@ -115,7 +131,7 @@ fn replace(exe: &Path, bytes: &[u8], r: &Release, trial: bool) -> Result<(), Str
     };
     // A folder that belongs to administrators, for example.
     write().map_err(|e| format!("{} {e}", tr("Smooth cannot change its own file:")))?;
-    if says(&new).as_deref() != Some(&format!("{} {}", smooth_core::APP, r.version)) {
+    if says(&new, "--version").as_deref() != Some(&format!("{} {}", smooth_core::APP, r.version)) {
         let _ = std::fs::remove_file(&new);
         return Err(tr("The new version does not start on this computer").into());
     }
@@ -138,9 +154,9 @@ fn make_room(old: &Path, time: Duration) {
         std::thread::sleep(Duration::from_millis(200));
     }
 }
-/// What a program answers to `--version`, if it does so within a moment.
-fn says(exe: &Path) -> Option<String> {
-    let mut p = Command::new(exe).arg("--version").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).spawn().ok()?;
+/// What a program answers to this option, if it does so within a moment.
+fn says(exe: &Path, option: &str) -> Option<String> {
+    let mut p = Command::new(exe).arg(option).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).spawn().ok()?;
     // Whoever looks for viruses wants to see a new program first, and may take a while.
     let end = wait(&mut p, Duration::from_secs(20));
     if end.is_none() {
