@@ -3,6 +3,21 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.6.1
+
+这一版以原作者的 0.6.0 为基础，再加上自己的改动。
+
+### 新增
+
+- 任务栏上的“中 / 英”显示当前窗口的输入法状态，点一下就切换。有中文键盘时才会出现。
+- 右键点击开始按钮，出现和 Windows 一样的菜单，从“已安装的应用”到“桌面”。
+- 新版本从安装来源处查找，不访问 GitHub：到“设置 → 关于”检查，再点“立即更新”。
+
+### 更好
+
+- 简体中文改用原作者那边的翻译。
+- 原作者 0.6.0 的全部改进都在里面，见下一节。
+
 ## 0.6.0
 
 ### New
