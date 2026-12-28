@@ -65,6 +65,8 @@ pub enum Menu {
     Uninstall(String),
     File(String),
     Bar,
+    /// What Windows shows for a right click on its own Start button.
+    System,
     Power,
     /// The languages to choose from.
     Language,
@@ -232,6 +234,10 @@ pub enum Act {
     LookForUpdate,
     Update,
     ColorPicker,
+    /// The window of Windows that runs a command.
+    RunDialog,
+    /// A terminal; `true` as administrator.
+    Terminal(bool),
     Quit,
     RestartExplorer,
 }

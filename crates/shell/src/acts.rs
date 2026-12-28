@@ -412,6 +412,19 @@ impl App {
                 self.close(false);
                 crate::pick::colour(&self.link);
             }
+            Act::RunDialog => {
+                self.close(false);
+                util::thread("run", || {
+                    taskbar::run_dialog();
+                });
+            }
+            Act::Terminal(admin) => {
+                self.expect();
+                self.close(false);
+                util::thread("terminal", move || {
+                    util::run(apps::terminal(), "", admin);
+                });
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();

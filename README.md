@@ -84,6 +84,7 @@ or another language is [a small change](CONTRIBUTING.md#languages).
 | click on 中 or EN on the bar | write Chinese or English; it is there when Windows has a Chinese keyboard |
 | middle click on an app | new window by default. Turn on *Settings → Bar → Apps → Middle-click to close an app* to close all its windows instead |
 | drag a window's preview | move the window there, also to another screen; <kbd>Esc</kbd> puts it back |
+| right click on Start | the menu Windows has there, from *Installed apps* to *Desktop* |
 | right click | menu; <kbd>Shift</kbd>+right click on a notification-area icon to pin it, unpin it or end its program |
 
 Each of these can be handed back to Windows in the settings.

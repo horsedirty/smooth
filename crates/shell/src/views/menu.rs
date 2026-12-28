@@ -14,8 +14,15 @@ struct Item {
     act: Act,
     bad: bool,
 }
+impl Item {
+    /// Another menu comes of it.
+    fn leads_on(&self) -> bool {
+        matches!(self.act, Act::Open(What::Menu(_)))
+    }
+}
 const ROW: f32 = 34.0;
 const GAP: f32 = 9.0;
+const ARROW: f32 = 12.0;
 /// Marks a line that only says something.
 const QUESTION: char = ' ';
 /// Leaves the place of the icon empty.
@@ -113,6 +120,31 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             v.extend(smooth_core::i18n::locales().iter().map(|l| line(l.code, l.name())));
             v
         }
+        // The same things in the same order as in Windows.
+        Menu::System => {
+            let page = |glyph, label, to: &str| i(glyph, label, Act::Url(to.into()));
+            vec![
+                page(g::APPS, tr("Installed apps"), "ms-settings:appsfeatures"),
+                page(g::BATTERY[10], tr("Power Options"), "ms-settings:powersleep"),
+                page(g::TODO, tr("Event Viewer"), "eventvwr.msc"),
+                page(g::INFO, tr("System"), "ms-settings:about"),
+                page(g::DEVICES, tr("Device Manager"), "devmgmt.msc"),
+                page(g::NETWORK, tr("Network Connections"), "ms-settings:network"),
+                page(g::DISK, tr("Disk Management"), "diskmgmt.msc"),
+                page(g::SCREEN, tr("Computer Management"), "compmgmt.msc"),
+                i(g::TERMINAL, tr("Terminal"), Act::Terminal(false)),
+                i(g::SHIELD, tr("Terminal (Admin)"), Act::Terminal(true)),
+                None,
+                page(g::SPEED, tr("Task Manager"), "taskmgr.exe"),
+                page(g::SETTINGS, tr("Settings"), "ms-settings:"),
+                page(g::FOLDER, tr("File Explorer"), "explorer.exe"),
+                i(g::SEARCH, tr("Search"), Act::Open(What::Start)),
+                i(g::RUN, tr("Run"), Act::RunDialog),
+                None,
+                i(g::POWER, tr("Shut down or sign out"), Act::Open(What::Menu(Menu::Power))),
+                i(g::DESKTOP, tr("Desktop"), Act::ShowDesktop),
+            ]
+        }
         Menu::Power => vec![
             i(g::LOCK, tr("Lock"), Act::Session(Session::Lock)),
             i(g::MOON, tr("Sleep"), Act::Session(Session::Sleep)),
@@ -161,7 +193,12 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, m: &Menu) -> (f32, f32) {
     let v = items(st, ctx.monitor, m);
-    let w = v.iter().flatten().map(|i| sh.measure(&i.label, 13.0, if i.glyph == QUESTION { 600 } else { 400 }, None).0 - if i.glyph == QUESTION { 28.0 } else { 0.0 });
+    let more = |i: &Item| match i.glyph {
+        QUESTION => -28.0,
+        _ if i.leads_on() => ARROW,
+        _ => 0.0,
+    };
+    let w = v.iter().flatten().map(|i| sh.measure(&i.label, 13.0, if i.glyph == QUESTION { 600 } else { 400 }, None).0 + more(i));
     let w = w.fold(120.0, f32::max).min(320.0);
     (w.ceil() + 68.0, v.iter().map(|i| if i.is_some() { ROW } else { GAP }).sum::<f32>() + 14.0)
 }
@@ -180,8 +217,11 @@ pub fn draw(ui: &mut Ui, m: &Menu) {
             ui.text(&i.label, r.inset(11.0, 0.0), 13.0, 600, c.text);
             continue;
         }
-        ui.spot(r, &i.label, 11.0, i.act);
         let mut q = r.inset(11.0, 0.0);
+        if i.leads_on() {
+            ui.p.icon(g::RIGHT, q.cut_right(ARROW), 10.0, c.dim);
+        }
+        ui.spot(r, &i.label, 11.0, i.act);
         let col = if i.bad { c.bad } else { c.text };
         let place = q.cut_left(16.0);
         if i.glyph != NONE {
